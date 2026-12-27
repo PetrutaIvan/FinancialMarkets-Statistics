@@ -1,0 +1,661 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* BET index closing prices (sample of the repo's bet.csv), inline instead of the local CSV path */
+4          data date;
+5            infile datalines dsd truncover;
+6            input Date :ddmmyy10. Close;
+7            format Date ddmmyy10.;
+8          datalines;
+99         ;
+100        run;
+
+NOTE: The data set WORK.DATE has 90 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+101
+102        proc sort data=date;
+103        	by date;
+104        run;
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 90 observations and 2 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+105
+106        data date;
+107        	set date;
+108        	logprice=log(close);
+109        	lclose=lag(close);
+110        	llogprice=lag(logprice);
+111        	logreturn=logprice-lag(logprice);
+112        run;
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 111:20
+
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 90 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+113
+114        * ---------------------------------------------------------------------
+115        * Keywords:     Durbin-Watson test, Ljung-Box test,
+116        				Breusch-Godfrey test.
+117        * ---------------------------------------------------------------------
+118        * Author:       Petruta Ivan
+119        * ---------------------------------------------------------------------
+120        *******************************************************************************************************;
+121        * ---------------------------------------------------------------------
+122        * Quantlet:     Randomness_tests
+123        * ---------------------------------------------------------------------
+124        * Description:  Randomness_tests performs the following tests for the Random
+125        				Walk Hypothesis: The Durbin-Watson test, the Ljung-Box test,
+126        				the Breusch-Godfrey test.
+127        * ---------------------------------------------------------------------
+128        * Usage:        SAS 9.2, SAS 9.3, SAS 9.4, SAS University Edition
+129        * ---------------------------------------------------------------------
+130        * See also:     https://statcompute.wordpress.com
+131
+132        *----------------------------------------------------------------------
+133        * Keywords:     Durbin-Watson test, Ljung-Box test,
+134        				Breusch-Godfrey test.
+135        *----------------------------------------------------------------------
+136        * Inputs:       data - the input dataset
+137        				x - the time series to be tested (e.g. logreturns)
+138        * ---------------------------------------------------------------------
+139        * Output:       The test statistics and p-value
+140        * ---------------------------------------------------------------------
+141        * Usage:         use %include "path\randomness_tests.sas"
+142        				 invoke the macro like this: %randomness_tests(data=..., x=...)
+143        -----------------------------------------------------------------------
+144        * Author:       Daniel Traian Pele
+145        * ---------------------------------------------------------------------;
+146        *******************************************************************************************************;
+147        %macro randomness_tests(data = , var = , lags =);
+148        ***********************************************************;
+149        * SAS MACRO PERFORMING LJUNG-BOX TEST FOR INDEPENDENCE    *;
+150        * ======================================================= *;
+151        * INPUT PAREMETERS:                                       *;
+152        *  DATA : INPUT SAS DATA TABLE                            *;
+153        *  VAR  : THE TIME SERIES TO TEST FOR INDEPENDENCE        *;
+154        *  LAGS : THE NUMBER OF LAGS BEING TESTED                 *;
+155        * ======================================================= *;
+156        * AUTHOR: WENSUI.LIU@53.COM                               *;
+157        ***********************************************************;
+158
+159        %local nlag;
+160
+161        data _1 (keep = &var);
+162          set &data end = eof;
+163          if eof then do;
+164            call execute('%let nlag = '||put(_n_ - 1, 8.)||';');
+165          end;
+166        run;
+167
+168        proc arima data = _last_;
+169          identify var = &var nlag = &nlag outcov = _2 noprint;
+170        run;
+171        quit;
+172
+173        %do i = 1 %to &lags;
+174          data _3;
+175            set _2;
+176            where lag > 0 and lag <= &i;
+177          run;
+178
+179          proc sql noprint;
+180            create table
+181              _4 as
+182            select
+183              sum(corr * corr / n) * (&nlag + 1) * (&nlag + 3) as _chisq,
+184              1 - probchi(calculated _chisq, &i.)              as _p_chisq,
+185              &i                                               as _df
+186            from
+187              _last_;
+188          quit;
+189
+190          %if &i = 1 %then %do;
+191          data _5;
+192            set _4;
+193          run;
+194          %end;
+195          %else %do;
+196          data _5;
+197            set _5 _4;
+198          run;
+199          %end;
+200        %end;
+201
+202        title;
+203        proc report data = _5 spacing = 1 headline nowindows split = "*";
+204          column(" * Ljung-Box test for white noise *
+205                   * H0: Logreturns are uncorrelated upto lag &lags * "
+206                  _chisq _df _p_chisq);
+207          define _chisq   / "Chi-Square" width = 20 format = 15.3;
+208          define _df      / "df"         width = 10 order;
+209          define _p_chisq / "P-Value"    width = 20 format = 15.3;
+210        run;
+211
+212
+213        ********************************************************************;
+214        * SAS MACRO PERFORMING BREUSCH-GODFREY TEST FOR SERIAL CORRELATION *;
+215        * BY FOLLOWING THE LOGIC OF BGTEST() IN R LMTEST PACKAGE           *;
+216        * ================================================================ *;
+217        * INPUT PAREMETERS:                                                *;
+218        *  DATA  : INPUT SAS DATA TABLE                                    *;
+219        *  X     : INDEPENDENT VARIABLES IN THE ORIGINAL REGRESSION MODEL  *;
+220        *  ORDER : THE ORDER OF SERIAL CORRELATION                         *;
+221        * ================================================================ *;
+222        * AUTHOR: WENSUI.LIU@53.COM                                        *;
+223        ********************************************************************;
+224        data &data;set &data;
+225        x1=lag(&var);
+226        run;
+227
+228         proc reg data=&data noprint plots=none;
+229         model &var=x1;
+230         output out=results_reg residual=r;
+231         run;
+232
+233
+234        data _1 (drop = _i);
+235          set results_reg (keep = r &var);
+236          %do i = 1 %to &lags;
+237            _lag&i._r = lag&i.(r);
+238          %end;
+239          _i + 1;
+240          _index = _i - &lags;
+241          if _index > 0 then output;
+242        run;
+243
+244
+245        proc reg data = _last_ noprint plots=none;
+246          model r = &var _lag:;
+247          output out = _2 p = yhat;
+248        run;
+249
+250
+251        proc sql noprint;
+252        create table
+253          _result as
+254        select
+255          (select count(*) from _2) * sum(yhat ** 2) / sum(r ** 2)   as _chisq,
+256          1 - probchi(calculated _chisq, &lags.)                     as _p_chisq,
+257          &lags                                                      as _df
+258        from
+259          _2;
+260        quit;
+261
+262        title;
+263        proc report data = _last_ spacing = 1 headline nowindows split = "*";
+264          column(" * Breusch-Godfrey test for serial correlation
+265                   * H0: there is no serial correlation of any order up to &lags * "
+266                  _chisq _df _p_chisq);
+267          define _chisq   / "Chi-Square" width = 20 format = 15.3;
+268          define _df      / "df"         width = 10;
+269          define _p_chisq / "P-value"    width = 20 format = 15.3;
+270        run;
+271
+272
+273        proc rank data=&data out=rank_data ;
+274         var &var;
+275        run;
+276
+277        * Calculate the square of the differences;
+278        data numerator;
+279         set rank_data;
+280         d=dif(&var)**2;
+281        run;
+282
+283        * Calculate the sum of the squared differences;
+284        proc means data=numerator sum noprint;
+285         var d;
+286         output out=numerator2 sum=numerator;
+287        run;
+288
+289        * Calculate the empirical variance of the values;
+290        proc means data=rank_data var noprint;
+291         var &var;
+292         output out=denumerator var=variance;
+293        run;
+294
+295        * Calculate test statistic and p-values;
+296        data neumann;
+297         merge numerator2 denumerator;
+298
+299         format p_value_A p_value_B p_value_C pvalue8.;
+300
+301         n=_FREQ_;
+302         rvn=numerator/((n-1)*variance);
+303         z=(rvn-2)/sqrt(4/n);
+304
+305         p_value_A=2*probnorm(-abs(z));
+306         p_value_B=1-probnorm(z);
+307         p_value_C=probnorm(z);
+308        run;
+309
+310
+311        * Output results;
+312        proc print split='*' noobs;
+313         var rvn z p_value_A p_value_B p_value_C;
+314         label rvn='von Neuman rank statistic*'
+315               z='Test statistic Z*'
+316               p_value_A='p-value A*'
+317        	   p_value_B='p-value B*'
+318        	   p_value_C='p-value C*';
+319         title 'von Neuman Rank Test';
+320        run;
+321
+322
+323         %mend;
+324
+325
+326
+327
+328        %randomness_tests(data = date, var = logreturn, lags = 12);
+
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK._1 has 90 observations and 1 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: The data set WORK._2 has 89 observations and 8 variables.
+NOTE: PROCEDURE ARIMA used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 1 observations read from the data set WORK._2.
+      WHERE (lag>0 and lag<=1);
+NOTE: The data set WORK._3 has 1 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: Table WORK._4 created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+
+NOTE: There were 1 observations read from the data set WORK._4.
+NOTE: The data set WORK._5 has 1 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 2 observations read from the data set WORK._2.
+      WHERE (lag>0 and lag<=2);
+NOTE: The data set WORK._3 has 2 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK._4 created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 1 observations read from the data set WORK._5.
+NOTE: There were 1 observations read from the data set WORK._4.
+NOTE: The data set WORK._5 has 2 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 3 observations read from the data set WORK._2.
+      WHERE (lag>0 and lag<=3);
+NOTE: The data set WORK._3 has 3 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK._4 created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 2 observations read from the data set WORK._5.
+NOTE: There were 1 observations read from the data set WORK._4.
+NOTE: The data set WORK._5 has 3 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 4 observations read from the data set WORK._2.
+      WHERE (lag>0 and lag<=4);
+NOTE: The data set WORK._3 has 4 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK._4 created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+
+NOTE: There were 3 observations read from the data set WORK._5.
+NOTE: There were 1 observations read from the data set WORK._4.
+NOTE: The data set WORK._5 has 4 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 5 observations read from the data set WORK._2.
+      WHERE (lag>0 and lag<=5);
+NOTE: The data set WORK._3 has 5 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK._4 created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 4 observations read from the data set WORK._5.
+NOTE: There were 1 observations read from the data set WORK._4.
+NOTE: The data set WORK._5 has 5 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 6 observations read from the data set WORK._2.
+      WHERE (lag>0 and lag<=6);
+NOTE: The data set WORK._3 has 6 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK._4 created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 5 observations read from the data set WORK._5.
+NOTE: There were 1 observations read from the data set WORK._4.
+NOTE: The data set WORK._5 has 6 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 7 observations read from the data set WORK._2.
+      WHERE (lag>0 and lag<=7);
+NOTE: The data set WORK._3 has 7 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK._4 created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 6 observations read from the data set WORK._5.
+NOTE: There were 1 observations read from the data set WORK._4.
+NOTE: The data set WORK._5 has 7 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 8 observations read from the data set WORK._2.
+      WHERE (lag>0 and lag<=8);
+NOTE: The data set WORK._3 has 8 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK._4 created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 7 observations read from the data set WORK._5.
+NOTE: There were 1 observations read from the data set WORK._4.
+NOTE: The data set WORK._5 has 8 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 9 observations read from the data set WORK._2.
+      WHERE (lag>0 and lag<=9);
+NOTE: The data set WORK._3 has 9 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK._4 created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 8 observations read from the data set WORK._5.
+NOTE: There were 1 observations read from the data set WORK._4.
+NOTE: The data set WORK._5 has 9 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 10 observations read from the data set WORK._2.
+      WHERE (lag>0 and lag<=10);
+NOTE: The data set WORK._3 has 10 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK._4 created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 9 observations read from the data set WORK._5.
+NOTE: There were 1 observations read from the data set WORK._4.
+NOTE: The data set WORK._5 has 10 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 11 observations read from the data set WORK._2.
+      WHERE (lag>0 and lag<=11);
+NOTE: The data set WORK._3 has 11 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK._4 created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 10 observations read from the data set WORK._5.
+NOTE: There were 1 observations read from the data set WORK._4.
+NOTE: The data set WORK._5 has 11 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 12 observations read from the data set WORK._2.
+      WHERE (lag>0 and lag<=12);
+NOTE: The data set WORK._3 has 12 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK._4 created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 11 observations read from the data set WORK._5.
+NOTE: There were 1 observations read from the data set WORK._4.
+NOTE: The data set WORK._5 has 12 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 12 observations read from the data set WORK._5.
+NOTE: PROCEDURE REPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 90 observations and 7 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: The data set WORK.RESULTS_REG has 90 observations and 8 variables.
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 90 observations read from the data set WORK.RESULTS_REG.
+NOTE: The data set WORK._1 has 78 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: The data set WORK._2 has 78 observations and 16 variables.
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: Table WORK._RESULT created, with 1 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+
+NOTE: There were 1 observations read from the data set WORK._RESULT.
+NOTE: PROCEDURE REPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.RANK_DATA has 90 observations and 7 variables.
+NOTE: PROCEDURE RANK used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+
+NOTE: There were 90 observations read from the data set WORK.RANK_DATA.
+NOTE: The data set WORK.NUMERATOR has 90 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: There were 90 observations read from the data set WORK.NUMERATOR.
+NOTE: The data set WORK.NUMERATOR2 has 1 observations and 3 variables.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 90 observations read from the data set WORK.RANK_DATA.
+NOTE: The data set WORK.DENUMERATOR has 1 observations and 3 variables.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 1 observations read from the data set WORK.NUMERATOR2.
+NOTE: There were 1 observations read from the data set WORK.DENUMERATOR.
+NOTE: The data set WORK.NEUMANN has 1 observations and 10 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 1 observations read from the data set WORK.NEUMANN.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+

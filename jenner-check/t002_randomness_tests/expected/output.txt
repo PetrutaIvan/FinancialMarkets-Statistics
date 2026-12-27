@@ -1,0 +1,37 @@
+                                                                                   05:42 Sunday, December 27, 2026     1
+
+
+                                             Ljung-Box test for white noise
+
+                                      H0: Logreturns are uncorrelated upto lag 12
+                                            Chi-Square         df              P-Value
+                                  ----------------------------------------------------
+                                                12.019          1                0.001
+                                                12.029          2                0.002
+                                                12.691          3                0.005
+                                                12.808          4                0.012
+                                                12.818          5                0.025
+                                                13.297          6                0.039
+                                                14.051          7                0.050
+                                                14.152          8                0.078
+                                                14.337          9                0.111
+                                                16.022         10                0.099
+                                                19.344         11                0.055
+                                                19.439         12                0.078
+
+                                                                                   05:42 Sunday, December 27, 2026     2
+
+
+                                Breusch-Godfrey test for serial correlation
+                                H0: there is no serial correlation of any order up to 12
+                                         Chi-Square         df              P-value
+                               ----------------------------------------------------
+                                             75.136         12                0.000
+
+                                                  von Neuman Rank Test             05:42 Sunday, December 27, 2026     3
+
+                  von Neuman rank statistic    Test statistic Z    p-value A    p-value B    p-value C
+
+
+                           1.12232                 -4.16322           <.0001       1.0000       <.0001
+

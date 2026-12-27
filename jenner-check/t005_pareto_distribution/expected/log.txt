@@ -1,0 +1,262 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* BET index closing prices (sample of the repo's bet.csv), inline instead of the local CSV path */
+4          data date;
+5            infile datalines dsd truncover;
+6            input Date :ddmmyy10. Close;
+7            format Date ddmmyy10.;
+8          datalines;
+99         ;
+100        run;
+
+NOTE: The data set WORK.DATE has 90 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+101
+102
+103
+104        proc sort data=date;by date;
+105        data date;set date;
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 90 observations and 2 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+106        logprice=log (close);
+107        logreturn=logprice-lag (logprice);
+108        run;
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 107:19
+
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 90 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+109
+110
+111        proc univariate data=date;
+112        var logreturn;
+113        histogram;
+114        run;
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: PROCEDURE UNIVARIATE used (Total process time):
+      real time           0.04 seconds
+      cpu time            0.04 seconds
+      
+
+115        quit;
+116
+117        data date_negativ;set date;
+118        if logreturn<0;
+119        x=-logreturn;
+120
+121        proc univariate data=date_negativ;
+NOTE: A missing value is less than every number, so comparisons were true for missing
+      values. To leave them out, write "not missing(x) and" before the comparison.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 118:13
+
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE_NEGATIV has 53 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+122        var x;
+123        histogram;
+124        run;
+NOTE: There were 53 observations read from the data set WORK.DATE_NEGATIV.
+NOTE: PROCEDURE UNIVARIATE used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.03 seconds
+      
+
+125
+126
+127
+128        proc means data=date noprint;
+129        output out=medii p10(logreturn) =q10 n(logreturn) =n mean(logreturn)=mu std(logreturn)=std;
+130        run;
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.MEDII has 1 observations and 6 variables.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+131
+132        data date; if _n_=1 then set medii;set date;
+133        run;
+
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: There were 1 observations read from the data set WORK.MEDII.
+NOTE: The data set WORK.DATE has 90 observations and 10 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+134
+135
+136        proc sort data=date;by logreturn;
+137        data date;set date;
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 90 observations and 10 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+138        if logreturn ne . then p=1/n;
+139        run;
+
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 90 observations and 11 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+140
+141        data date;set date;
+142        f_rep+p;
+143        run;
+
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 90 observations and 12 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+144
+145
+146        proc sgplot data=date;
+147        series y=f_rep x=logreturn;
+148        run;
+NOTE: Listing image output written to ./ods_output/sgplot.svg.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.04 seconds
+      cpu time            0.04 seconds
+      
+
+149        quit;
+150
+151
+152
+153        data pareto;set date;
+154        if logreturn<q10;
+155
+156
+157        data pareto;set pareto;
+NOTE: A missing value is less than every number, so comparisons were true for missing
+      values. To leave them out, write "not missing(x) and" before the comparison.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 154:13
+
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.PARETO has 9 observations and 12 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+158        x=abs(logreturn);
+159        ln_x=log(x);
+160        ff_rep=1-f_rep;
+161        ln_f_rep=log(f_rep);
+162        run;
+NOTE: Invalid argument to function LOG(0) at line 161 column 10.
+_TYPE_=0 _FREQ_=90 q10=-0.039501112 n=89 mu=-0.003734211 std=0.0271807399 Date=19/09/1997 Close=1000
+logprice=6.907755279 logreturn=. p=. f_rep=0 x=. ln_x=. ff_rep=1 ln_f_rep=. _ERROR_=1 _N_=1
+NOTE: Mathematical operations could not be performed at the following
+      places. The results of the operations have been set to missing
+      values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 161:10
+
+NOTE: There were 9 observations read from the data set WORK.PARETO.
+NOTE: The data set WORK.PARETO has 9 observations and 16 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+163        proc reg data=pareto outest=parms;
+164        model ln_f_rep=ln_x;
+165        run;
+166        quit;
+NOTE: The data set WORK.PARMS has 1 observations and 7 variables.
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+167
+168        data parms (keep=c alpha);set parms;
+169        alpha=-ln_x;
+170        c=exp(intercept/alpha);
+171        run;
+
+NOTE: There were 1 observations read from the data set WORK.PARMS.
+NOTE: The data set WORK.PARMS has 1 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+172
+173
+174        data pareto; if _n_=1 then set parms; set pareto;
+175        run;
+
+NOTE: There were 9 observations read from the data set WORK.PARETO.
+NOTE: There were 1 observations read from the data set WORK.PARMS.
+NOTE: The data set WORK.PARETO has 9 observations and 18 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+176
+177        data pareto;set pareto;
+178        f_rep_pareto=(c/x)**alpha;
+179        f_rep_normal=1-cdf('normal',x,mu,std);
+180        run;
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 178:16   1 at 178:19   1 at 179:15
+
+NOTE: There were 9 observations read from the data set WORK.PARETO.
+NOTE: The data set WORK.PARETO has 9 observations and 20 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+181
+182        proc sgplot data=pareto;
+183        series x=x y=f_rep;
+184        series x=x y=f_rep_pareto;
+185        series x=x y=f_rep_normal;
+186        run;
+NOTE: Listing image output written to ./ods_output/sgplot1.svg.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.05 seconds
+      cpu time            0.05 seconds
+      
+
+187
+188
+189

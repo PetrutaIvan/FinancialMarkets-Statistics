@@ -1,0 +1,8 @@
+                                           Wald-Wolfowitz Test for Randomness      05:42 Sunday, December 27, 2026     1
+                                                H0: The data are random
+
+                                                Wald-Wolfowitz      Pr >
+                                                       Z             |Z|
+
+                                                   -4.13160       <.0001
+

@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_randomness_tests",
+  "source_file": "EMH/RandomnessTests.sas",
+  "source_blob_sha": "a2011ebf7b9b13e3894e25dd504d606adb6dcab2",
+  "source_commit": "0d25774010f81089a2e39002a490d369a28efaf8",
+  "notes": "randomness_tests macro (Ljung-Box, Breusch-Godfrey, von Neumann) run on BET log-returns, lags=12; inline sample of the repo CSV replaces the import; macro body unmodified"
+}

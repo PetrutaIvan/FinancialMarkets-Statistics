@@ -1,0 +1,177 @@
+                                                   The Jenner System               05:42 Sunday, December 27, 2026     1
+
+                                                The UNIVARIATE Procedure
+                                                  Variable:  logreturn
+
+                                                        Moments
+
+                            N                          89    Sum Weights                 89
+                            Mean               -0.0037342    Sum Observations    -0.3323448
+                            Std Deviation      0.02718074    Variance            0.00073879
+                            Skewness             0.141114    Kurtosis            2.04971566
+                            Uncorrected SS      0.0662548    Corrected SS        0.06501375
+                            Coeff Variation    -727.88444    Std Error Mean      0.00288115
+
+
+                                               Basic Statistical Measures
+ 
+                                     Location                    Variability
+
+                                 Mean     -0.00373     Std Deviation            0.02718
+                                 Median   -0.00422     Variance               0.0007388
+                                 Mode       .          Range                    0.18990
+                                                       Interquartile Range      0.02969
+
+
+                                               Tests for Location: Mu0=0
+ 
+                                    Test           -Statistic-    -----p Value------
+
+                                    Student's t    t  -1.29608    Pr > |t|    0.1983
+                                    Sign           M      -7.5    Pr >= |M|   0.1374
+                                    Signed Rank    S    -357.5    Pr >= |S|   0.1445
+
+
+                                                Quantiles (Definition 5)
+ 
+                                               Level             Quantile
+
+                                               100% Max        0.09635813
+                                               99%             0.09635813
+                                               95%             0.03965379
+                                               90%             0.03262192
+                                               75% Q3          0.01135025
+                                               50% Median     -0.00422465
+                                               25% Q1         -0.01833573
+                                               10%            -0.03950111
+                                               5%             -0.04691542
+                                               1%             -0.09353782
+                                               0% Min         -0.09353782
+
+
+                                                  Extreme Observations
+ 
+                                     -------Lowest------        ------Highest------
+ 
+                                          Value      Obs             Value      Obs
+
+                                     -0.0935378       28         0.0396538       64
+                                     -0.0574714       48         0.0405164       14
+                                     -0.0514561       71         0.0425781       29
+                                     -0.0475338       74         0.0441398       30
+                                     -0.0469154       49         0.0963581       63
+
+
+                                                     Missing Values
+ 
+                                                         -----Percent Of-----
+                                          Missing                    Missing
+                                            Value   Count  All Obs       Obs
+
+                                                .       1     1.11    100.00
+
+
+                                                   The Jenner System               05:42 Sunday, December 27, 2026     2
+
+                                                The UNIVARIATE Procedure
+                                                      Variable:  x
+
+                                                        Moments
+
+                            N                          52    Sum Weights                 52
+                            Mean               0.02063594    Sum Observations    1.07306907
+                            Std Deviation      0.01821579    Variance            0.00033182
+                            Skewness           1.58194018    Kurtosis            3.72600905
+                            Uncorrected SS     0.03906637    Corrected SS        0.01692257
+                            Coeff Variation    88.2721658    Std Error Mean      0.00252608
+
+
+                                               Basic Statistical Measures
+ 
+                                     Location                    Variability
+
+                                 Mean     0.020636     Std Deviation            0.01822
+                                 Median   0.015899     Variance               0.0003318
+                                 Mode      .           Range                    0.09352
+                                                       Interquartile Range      0.02069
+
+
+                                               Tests for Location: Mu0=0
+ 
+                                    Test           -Statistic-    -----p Value------
+
+                                    Student's t    t  8.169169    Pr > |t|    <.0001
+                                    Sign           M        26    Pr >= |M|   <.0001
+                                    Signed Rank    S       689    Pr >= |S|   <.0001
+
+
+                                                Quantiles (Definition 5)
+ 
+                                              Level              Quantile
+
+                                              100% Max       0.0935378235
+                                              99%            0.0935378235
+                                              95%            0.0514560621
+                                              90%            0.0440201130
+                                              75% Q3         0.0285330993
+                                              50% Median     0.0158987115
+                                              25% Q1         0.0078392725
+                                              10%            0.0016771961
+                                              5%             0.0003281958
+                                              1%             0.0000140222
+                                              0% Min         0.0000140222
+
+
+                                                  Extreme Observations
+ 
+                                   --------Lowest--------        ------Highest------
+ 
+                                           Value      Obs             Value      Obs
+
+                                    0.0000140222       53         0.0469154       33
+                                    0.0002409464       40         0.0475338       46
+                                    0.0003281958       27         0.0514561       44
+                                    0.0008326857       51         0.0574714       32
+                                    0.0012985890       34         0.0935378       16
+
+
+                                                     Missing Values
+ 
+                                                         -----Percent Of-----
+                                          Missing                    Missing
+                                            Value   Count  All Obs       Obs
+
+                                                .       1     1.89    100.00
+
+
+                                                   The Jenner System               05:42 Sunday, December 27, 2026     3
+
+                                                   The REG Procedure
+                                                     Model: MODEL1                                                      
+                                              Dependent Variable: ln_f_rep                                              
+
+                                  Number of Observations Read                        9
+                                  Number of Observations Used                        8
+                                  Number of Observations with Missing Values         1
+
+                                                 Analysis of Variance                       
+
+                                                       Sum of     Mean
+                           Source                 DF   Squares    Square   F Value    Pr > F
+                           ---------------  --------  --------  --------  --------  --------
+                           Model                   1   3.11569   3.11569     53.77    0.0003
+                           Error                   6   0.34766   0.05794                    
+                           Corrected Total         7   3.46335                              
+
+                               Root MSE             0.24071    R-Square            0.8996
+                               Dependent Mean      -3.16306    Adj R-Sq            0.8829
+                               Coeff Var           -7.61012
+
+                                                  Parameter Estimates                     
+
+                                                   Parameter  Standard                    
+                              Variable         DF   Estimate     Error   t Value  Pr > |t|
+                              ---------  --------  ---------  --------  --------  --------
+                              Intercept         1  -10.76930   1.04075    -10.35    <.0001
+                              ln_x              1   -2.56598   0.34993     -7.33    0.0003
+

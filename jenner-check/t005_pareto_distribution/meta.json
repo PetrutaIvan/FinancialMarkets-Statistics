@@ -1,0 +1,7 @@
+{
+  "bundle": "t005_pareto_distribution",
+  "source_file": "Returns Distribution/Pareto Distribution.sas",
+  "source_blob_sha": "7f0207599dc55387deb297c7608f43e69fa526de",
+  "source_commit": "0d25774010f81089a2e39002a490d369a28efaf8",
+  "notes": "Pareto tail fit of BET negative returns; the CSV import replaced by an inline sample of the repo CSV; analysis steps unmodified"
+}

@@ -1,0 +1,249 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* BET index closing prices (sample of the repo's bet.csv), inline instead of the local CSV path */
+4          data date;
+5            infile datalines dsd truncover;
+6            input Date :ddmmyy10. Close;
+7            format Date ddmmyy10.;
+8          datalines;
+99         ;
+100        run;
+
+NOTE: The data set WORK.DATE has 90 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+101
+102        proc sort data=date;
+103        	by date;
+104        run;
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 90 observations and 2 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+105
+106        data date;
+107        	set date;
+108        	logprice=log(close);
+109        	lclose=lag(close);
+110        	llogprice=lag(logprice);
+111        	logreturn=logprice-lag(logprice);
+112        run;
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 111:20
+
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 90 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+113
+114        * ---------------------------------------------------------------------
+115        * Keywords:    Wald-Wolfowitz test
+116        * ---------------------------------------------------------------------
+117        * Author:       Petruta Ivan
+118        * ---------------------------------------------------------------------
+119        *******************************************************************************************************;
+120
+121        * ---------------------------------------------------------------------
+122        * Quantlet:     runs_test
+123        * ---------------------------------------------------------------------
+124        * Description:  runs_test performs the The Wald-Wolfowitz test,
+125        				also known as the Runs test for randomness,
+126        				to test the hypothesis that a series of numbers is random.
+127        * ---------------------------------------------------------------------
+128        * Usage:        SAS 9.2, SAS 9.3, SAS 9.4, SAS University Edition
+129        * ---------------------------------------------------------------------
+130        * See also:     A run is a set of sequential values that are either all
+131        				 above or below the mean.
+132         				To simplify computations, the data are first centered about
+133         				their mean.
+134         				To carry out the test, the total number of runs is computed
+135         				along with the number of positive and negative values.
+136         				A positive run is then a sequence of values greater than zero,
+137         				and a negative run is a sequence of values less than zero.
+138         				We can then test if the number of positive and negative runs
+139         				are distributed equally in time.
+140        				The test statistic is asymptotically normally distributed,
+141        				so this program computes Z, the large sample test statistic, as follows:
+142
+143        				Z = (R – E(R)) / sqrt(V(R))
+144
+145        				where R is number of runs. The expected value and variance of R are:
+146
+147        				E(R) = ( 2nm / (n + m) ) + 1
+148        				V(R) = ( 2nm(2nm – n – m )) / ((n + m)2 (n + m – 1))
+149
+150        				where n is the number of positive values and m is the number of negative values.
+151        				Mendenhall, Scheaffer, and Wackerly (1986), Mathematical Statistics
+152        				with Applications, 3rd Ed., Duxbury Press, CA.
+153        				Wald, A. and Wolfowitz, J. (1940), "On a test whether two samples are from the
+154        				same population," Ann. Math Statist. 11, 147-162.
+155        *----------------------------------------------------------------------
+156        * Keywords:     Runs test, Wald-Wolfowitz test
+157        *----------------------------------------------------------------------
+158        * Inputs:       data - the input dataset
+159        				x - the time series to be tested (e.g. logreturns)
+160        * ---------------------------------------------------------------------
+161        * Output:       The test statistics and p-value
+162        * ---------------------------------------------------------------------
+163        * Usage:         use %include "path\runs_test.sas"
+164        				 invoke the macro like this: %runs_test(data=...., x=....)
+165        -----------------------------------------------------------------------
+166        * Author:       Daniel Traian Pele
+167
+168
+169        	* ---------------------------------------------------------------------;
+170        *******************************************************************************************************;
+171        	%macro runs_test(data=, x=);
+172        		*The MEAN=0 option in the PROC STANDARD step below centers the variable D about its mean. ;
+173
+174        	proc standard data=&data out=standard mean=0;
+175        		var &x;
+176        	run;
+177
+178        	*The following DATA step computes the total number of runs (RUNS),
+179        	the number of positive values (NUMPOS), and the number of negative values (NUMNEG). ;
+180
+181        	data runcount;
+182        		set standard nobs=nobs;
+183
+184        		if &x=0 then
+185        			delete;
+186
+187        		if &x>0 then
+188        			n+1;
+189
+190        		if &x<0 then
+191        			m+1;
+192        		retain runs 0 numpos 0 numneg 0;
+193        		previous=lag(&x);
+194
+195        		if _n_=1 then
+196        			do;
+197        				runs=1;
+198        				prevpos=.;
+199        				currpos=.;
+200        				prevneg=.;
+201        				currneg=.;
+202        			end;
+203        		else
+204        			do;
+205        				prevpos=(previous > 0);
+206        				currpos=(&x > 0);
+207        				prevneg=(previous < 0);
+208        				currneg=(&x < 0);
+209
+210        				if _n_=2 and (currpos and prevpos) then
+211        					numpos+1;
+212        				else if _n_=2 and (currpos and prevneg) then
+213        					numneg+1;
+214        				else if _n_=2 and (currneg and prevpos) then
+215        					numpos+1;
+216        				else if _n_=2 and (currneg and prevneg) then
+217        					numneg+1;
+218
+219        				if currpos and prevneg then
+220        					do;
+221        						runs+1;
+222        						numpos+1;
+223        					end;
+224
+225        				if currneg and prevpos then
+226        					do;
+227        						runs+1;
+228        						numneg+1;
+229        					end;
+230        			end;
+231        	run;
+232
+233        	data runcount;
+234        		set runcount end=last;
+235
+236        		if last;
+237        	run;
+238
+239        	*Finally, these steps compute and display the Wald-Wolfowitz (or Runs)
+240
+241
+242        				        test statistic and its p-value. ;
+243
+244        	data waldwolf;
+245        		label z='Wald-Wolfowitz Z' pvalue='Pr > |Z|';
+246        		set runcount;
+247        		mu=((2*n*m) / (n + m) ) + 1;
+248        		sigmasq=((2*n*m) * (2*n*m-(n+m)) ) / (((n+m)**2) * (n+m-1) );
+249        		sigma=sqrt(sigmasq);
+250        		drop sigmasq;
+251
+252        		if N GE 50 then
+253        			Z=(Runs - mu) / sigma;
+254        		else if Runs-mu LT 0 then
+255        			Z=(Runs-mu+0.5)/sigma;
+256        		else
+257        			Z=(Runs-mu-0.5)/sigma;
+258        		pvalue=2*(1-probnorm(abs(Z)));
+259        	run;
+260
+261        	title 'Wald-Wolfowitz Test for Randomness';
+262        	title2 'H0: The data are random';
+263
+264        	proc print data=waldwolf label noobs;
+265        		var z pvalue;
+266        		format pvalue pvalue.;
+267        	run;
+268
+269        %mend;
+270
+271        %runs_test(data=date, x=logreturn);
+
+NOTE: There were 90 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.STANDARD has 90 observations and 6 variables.
+NOTE: PROCEDURE STANDARD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: A missing value is less than every number, so comparisons were true for missing
+      values. To leave them out, write "not missing(x) and" before the comparison.
+      Each place is given by: (Number of times) at (Line):(Column).
+
+NOTE: There were 90 observations read from the data set WORK.STANDARD.
+NOTE: The data set WORK.RUNCOUNT has 90 observations and 16 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 90 observations read from the data set WORK.RUNCOUNT.
+NOTE: The data set WORK.RUNCOUNT has 1 observations and 16 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 1 observations read from the data set WORK.RUNCOUNT.
+NOTE: The data set WORK.WALDWOLF has 1 observations and 20 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 1 observations read from the data set WORK.WALDWOLF.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+

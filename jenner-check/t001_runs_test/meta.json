@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_runs_test",
+  "source_file": "EMH/Wald-Wolfowitz test.sas",
+  "source_blob_sha": "2238410a43a20971fbf10f6fed980326ecaaa93e",
+  "source_commit": "0d25774010f81089a2e39002a490d369a28efaf8",
+  "notes": "runs_test macro (Wald-Wolfowitz) run on 89 BET log-returns; the bet.csv import replaced by an inline sample of the repo CSV; macro body unmodified"
+}
